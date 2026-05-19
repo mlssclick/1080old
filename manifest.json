@@ -3,19 +3,7 @@
   "name": "MythUpload Old 1080/60",
   "short_name": "MythUpload",
   "version": "1.0.0",
-  "description": "Runs the decrypted EditingNews old 1080/60 upload payload on TikTok upload pages.",
-  "permissions": [
-    "downloads",
-    "scripting",
-    "storage"
-  ],
-  "host_permissions": [
-    "*://tiktok.com/*",
-    "*://*.tiktok.com/*"
-  ],
-  "background": {
-    "service_worker": "background.js"
-  },
+  "description": "Local old 1080/60 upload patch for TikTok upload pages.",
   "content_scripts": [
     {
       "matches": [

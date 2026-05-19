@@ -13,112 +13,30 @@
     "modules/upload/module-03.decoded.js",
   ];
 
-  const DEFAULT_SETTINGS = {
+  const SETTINGS = {
     language: "en",
     theme: "dark",
     features: {
-      addSignature: true,
       fps60: true,
-      promoVideos: false,
-      authorStats: false,
-      videoStats: false,
-      studioDarkMode: false,
-      enhancedStats: false,
-      hqUpload: false,
-      originalDownload: false,
     },
     isPartner: true,
     isPremium: true,
     hasPartnerAccess: true,
   };
 
-  const DIRECT_PROCESS_MESSAGES = new Set([
-    "__EN_PROC_START_REQUEST__",
-    "__EN_PROC_STATUS_REQUEST__",
-    "__EN_PROC_RESULT_REQUEST__",
-  ]);
-
-  const BACKGROUND_PROXY_MESSAGES = {
-    __EN_FETCH_REQUEST__: {
-      action: "proxyFetch",
-      extract(message) {
-        return {
-          endpoint: message.endpoint,
-          params: message.params,
-        };
-      },
-    },
-    __EN_DOWNLOAD_REQUEST__: {
-      action: "proxyDownload",
-      extract(message) {
-        return {
-          url: message.url,
-          filename: message.filename,
-        };
-      },
-    },
-    __EN_PROC_REQUEST__: {
-      action: "proxyProcess",
-      extract(message) {
-        return {
-          data: message.data,
-          filename: message.filename,
-        };
-      },
-      mapResponse(response) {
-        return {
-          data: response.data,
-          usageToken: response.usageToken,
-        };
-      },
-    },
-    __EN_PROCESS_COMMIT_REQUEST__: {
-      action: "proxyCommitProcessUsage",
-      extract(message) {
-        return {
-          token: message.token,
-        };
-      },
-    },
-    __EN_HEARTBEAT_REQUEST__: {
-      action: "proxyHeartbeat",
-      extract(message) {
-        return {
-          response: message.response,
-        };
-      },
-    },
-    __EN_TRANSFORM_REQUEST__: {
-      action: "proxyTransform",
-      extract(message) {
-        return {
-          body: message.body,
-          features: message.features,
-        };
-      },
-    },
-  };
-
   injectPayloadModules();
-  publishSettings();
-
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === "sync") {
-      publishSettings();
-    }
-  });
-
-  window.addEventListener("message", handlePageMessage, false);
+  postSettings();
+  window.addEventListener("message", handlePayloadMessage, false);
 
   async function injectPayloadModules() {
     for (const modulePath of PAYLOAD_MODULES) {
-      await injectMainWorldScript(modulePath);
+      await injectPageScript(modulePath);
     }
 
-    publishSettings();
+    postSettings();
   }
 
-  function injectMainWorldScript(modulePath) {
+  function injectPageScript(modulePath) {
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.async = false;
@@ -134,11 +52,11 @@
         reject(new Error(`Failed to inject ${modulePath}`));
       };
 
-      appendWhenDomHostExists(script);
+      appendScript(script);
     });
   }
 
-  function appendWhenDomHostExists(script) {
+  function appendScript(script) {
     const host = document.documentElement || document.head || document.body;
 
     if (host) {
@@ -146,38 +64,10 @@
       return;
     }
 
-    requestAnimationFrame(() => appendWhenDomHostExists(script));
+    requestAnimationFrame(() => appendScript(script));
   }
 
-  async function publishSettings() {
-    const stored = await chrome.storage.sync
-      .get(["language", "theme", "featureSettings", "isPartner", "isPremium"])
-      .catch(() => ({}));
-
-    const settings = {
-      ...DEFAULT_SETTINGS,
-      language: stored.language || DEFAULT_SETTINGS.language,
-      theme: stored.theme || DEFAULT_SETTINGS.theme,
-      features: {
-        ...DEFAULT_SETTINGS.features,
-        ...(stored.featureSettings || {}),
-      },
-      isPartner: stored.isPartner !== false,
-      isPremium: stored.isPremium !== false,
-    };
-
-    settings.hasPartnerAccess = settings.isPartner || settings.isPremium;
-
-    window.postMessage(
-      {
-        type: "__EN_SETTINGS__",
-        settings,
-      },
-      "*",
-    );
-  }
-
-  async function handlePageMessage(event) {
+  function handlePayloadMessage(event) {
     if (event.source !== window || !event.data?.type) {
       return;
     }
@@ -185,111 +75,86 @@
     const message = event.data;
 
     if (message.type === "__EN_GET_SETTINGS__") {
-      publishSettings();
+      postSettings();
       return;
     }
 
-    if (DIRECT_PROCESS_MESSAGES.has(message.type)) {
-      await handleDirectProcessMessage(message);
-      return;
-    }
-
-    const proxy = BACKGROUND_PROXY_MESSAGES[message.type];
-
-    if (proxy) {
-      await handleBackgroundProxyMessage(message, proxy);
-    }
-  }
-
-  async function handleDirectProcessMessage(message) {
-    const responseType = message.type.replace("REQUEST", "RESPONSE");
-
-    try {
-      const response = await runDirectProcessRequest(message);
-      const transfer = response.buffer instanceof ArrayBuffer ? [response.buffer] : [];
-
-      window.postMessage(
-        {
-          type: responseType,
-          id: message.id,
+    if (message.type === "__EN_TRANSFORM_REQUEST__") {
+      postSuccess(message, {
+        data: {
           success: true,
-          ...response,
+          body: cloneJson(message.body),
         },
-        "*",
-        transfer,
-      );
-    } catch (error) {
-      postErrorResponse(responseType, message.id, error);
+      });
+      return;
     }
-  }
 
-  async function runDirectProcessRequest(message) {
+    if (message.type === "__EN_PROC_REQUEST__") {
+      postSuccess(message, {
+        data: message.data,
+        usageToken: undefined,
+      });
+      return;
+    }
+
     if (message.type === "__EN_PROC_START_REQUEST__") {
-      return {
+      postSuccess(message, {
         success: true,
         jobId: "local",
-        local: true,
-      };
+      });
+      return;
     }
 
     if (message.type === "__EN_PROC_STATUS_REQUEST__") {
-      return {
+      postSuccess(message, {
         success: true,
         status: "done",
         progress: 100,
-        local: true,
-      };
+      });
+      return;
     }
 
-    return {
-      buffer: new ArrayBuffer(0),
-      usageToken: undefined,
-      local: true,
-    };
-  }
-
-  async function handleBackgroundProxyMessage(message, proxy) {
-    const responseType = message.type.replace("REQUEST", "RESPONSE");
-    const mapResponse =
-      proxy.mapResponse ||
-      ((response) => ({
-        data: response.data,
-      }));
-
-    try {
-      const response = await chrome.runtime.sendMessage({
-        action: proxy.action,
-        ...proxy.extract(message),
-      });
-
-      if (response?.error) {
-        throw new Error(response.error);
-      }
-
+    if (message.type === "__EN_PROC_RESULT_REQUEST__") {
+      const buffer = new ArrayBuffer(0);
       window.postMessage(
         {
-          type: responseType,
+          type: "__EN_PROC_RESULT_RESPONSE__",
           id: message.id,
           success: true,
-          ...mapResponse(response || {}),
+          buffer,
+          usageToken: undefined,
         },
         "*",
+        [buffer],
       );
-    } catch (error) {
-      postErrorResponse(responseType, message.id, error);
+      return;
     }
+
   }
 
-  function postErrorResponse(type, id, error) {
+  function postSettings() {
     window.postMessage(
       {
-        type,
-        id,
-        success: false,
-        error: error.message || String(error),
+        type: "__EN_SETTINGS__",
+        settings: SETTINGS,
       },
       "*",
     );
   }
 
+  function postSuccess(request, payload) {
+    window.postMessage(
+      {
+        type: request.type.replace("REQUEST", "RESPONSE"),
+        id: request.id,
+        success: true,
+        ...payload,
+      },
+      "*",
+    );
+  }
+
+  function cloneJson(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
 })();

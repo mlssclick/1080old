@@ -1,8 +1,8 @@
 # MythUpload Old 1080/60
 
-Standalone local extension that runs the decrypted EditingNews old 1080/60 upload payload on TikTok upload pages.
+Standalone local extension that runs the decrypted old 1080/60 upload payload on TikTok upload pages.
 
-No EditingNews API calls are used. The upload transform response is generated locally.
+Fully local.
 
 Payload source:
 
