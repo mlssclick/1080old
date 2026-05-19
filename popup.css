@@ -1,0 +1,22 @@
+body {
+  min-width: 220px;
+  margin: 0;
+  background: #0b0d0f;
+  color: #f7f7f7;
+  font: 13px/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.popup {
+  padding: 14px;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+  color: #a8b3bd;
+}

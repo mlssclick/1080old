@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "MythUpload Old 1080/60",
+  "short_name": "MythUpload",
+  "version": "1.0.0",
+  "description": "Runs the decrypted EditingNews old 1080/60 upload payload on TikTok upload pages.",
+  "permissions": [
+    "downloads",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "*://tiktok.com/*",
+    "*://*.tiktok.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://tiktok.com/upload*",
+        "*://tiktok.com/tiktokstudio/upload*",
+        "*://*.tiktok.com/upload*",
+        "*://*.tiktok.com/tiktokstudio/upload*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "modules/upload/module-01.decoded.js",
+        "modules/upload/module-02.decoded.js",
+        "modules/upload/module-03.decoded.js"
+      ],
+      "matches": [
+        "*://tiktok.com/*",
+        "*://*.tiktok.com/*"
+      ]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "MythUpload Old 1080/60"
+  }
+}

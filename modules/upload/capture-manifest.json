@@ -1,0 +1,18 @@
+{
+  "inputPath": "C:\\Users\\kremn\\OneDrive\\Рабочий стол\\projects\\en crack\\2.0.3_0\\payload\\1779118086550-old-1080-60fps-studio-upload-features-decrypted.js",
+  "count": 3,
+  "modules": [
+    {
+      "file": "module-01.decoded.js",
+      "bytes": 87048
+    },
+    {
+      "file": "module-02.decoded.js",
+      "bytes": 302985
+    },
+    {
+      "file": "module-03.decoded.js",
+      "bytes": 264133
+    }
+  ]
+}
